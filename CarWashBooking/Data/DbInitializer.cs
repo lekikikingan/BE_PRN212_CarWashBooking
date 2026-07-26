@@ -1,7 +1,5 @@
 using CarWasendhBooking.Models.Entities;
 using Microsoft.EntityFrameworkCore;
-using System.Security.Cryptography;
-using System.Text;
 
 namespace CarWasendhBooking.Data;
 
@@ -167,9 +165,6 @@ public static class DbInitializer
         await db.SaveChangesAsync();
     }
 
-    private static string HashPassword(string password)
-    {
-        var bytes = SHA256.HashData(Encoding.UTF8.GetBytes(password));
-        return Convert.ToHexString(bytes).ToLower();
-    }
+    private static string HashPassword(string password) =>
+        BCrypt.Net.BCrypt.HashPassword(password);
 }

@@ -1,6 +1,7 @@
-using System.Security.Claims;
+using CarWasendhBooking.Auth;
 using CarWasendhBooking.Data;
 using CarWasendhBooking.Services;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -14,14 +15,9 @@ builder.Services.AddSwaggerGen();
 builder.Services.AddDbContext<CarWashDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
 
-// Cookie-based session authentication (không dùng JWT)
-// SessionId được lưu trong cookie, validate qua bảng Sessions trong DB
-builder.Services.AddAuthentication("Cookies")
-    .AddCookie("Cookies", options =>
-    {
-        options.LoginPath = "/api/auth/login";
-        options.ExpireTimeSpan = TimeSpan.FromHours(8);
-    });
+// Session-based auth: FE gửi "session_id" cookie → SessionAuthHandler validate qua bảng Sessions
+builder.Services.AddAuthentication("SessionAuth")
+    .AddScheme<AuthenticationSchemeOptions, SessionAuthHandler>("SessionAuth", null);
 
 builder.Services.AddAuthorization();
 
@@ -46,29 +42,6 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseAuthentication();
-
-// DEV ONLY: auto-auth mọi request khi chưa có session thật.
-// Xóa block này khi BE implement xong Login.
-if (app.Environment.IsDevelopment())
-{
-    app.Use(async (ctx, next) =>
-    {
-        if (ctx.User.Identity?.IsAuthenticated != true)
-        {
-            var claims = new[]
-            {
-                new Claim(ClaimTypes.NameIdentifier, "2"), // Nguyễn Văn A (seed id=2)
-                new Claim(ClaimTypes.Name, "Nguyễn Văn A"),
-                new Claim(ClaimTypes.Email, "nguyen.van.a@gmail.com"),
-                new Claim(ClaimTypes.Role, "CUSTOMER"),
-                new Claim(ClaimTypes.Role, "Admin"), // khớp [Authorize(Roles="Admin")] của admin controllers
-            };
-            ctx.User = new ClaimsPrincipal(new ClaimsIdentity(claims, "DevAuth"));
-        }
-        await next();
-    });
-}
-
 app.UseAuthorization();
 
 app.MapControllers();
