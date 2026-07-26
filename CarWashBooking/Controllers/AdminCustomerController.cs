@@ -1,10 +1,10 @@
-using CarWashBooking.Models.Common;
-using CarWashBooking.Models.DTOs;
-using CarWashBooking.Services;
+using CarWasendhBooking.Models.Common;
+using CarWasendhBooking.Models.DTOs;
+using CarWasendhBooking.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
-namespace CarWashBooking.Controllers;
+namespace CarWasendhBooking.Controllers;
 
 /// <summary>
 /// Controller quản lý khách hàng dành cho Admin (Module MD-06).

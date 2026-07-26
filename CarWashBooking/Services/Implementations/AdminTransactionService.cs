@@ -1,9 +1,9 @@
-using CarWashBooking.Data;
-using CarWashBooking.Models.DTOs;
-using CarWashBooking.Models.Entities;
+using CarWasendhBooking.Data;
+using CarWasendhBooking.Models.DTOs;
+using CarWasendhBooking.Models.Entities;
 using Microsoft.EntityFrameworkCore;
 
-namespace CarWashBooking.Services;
+namespace CarWasendhBooking.Services;
 
 /// <summary>
 /// Lớp triển khai nghiệp vụ quản lý giao dịch cho Admin.
