@@ -1,4 +1,4 @@
-namespace CarWashBooking.Models.Entities;
+namespace CarWasendhBooking.Models.Entities;
 
 /// <summary>
 /// Người dùng hệ thống — gồm cả khách hàng (CUSTOMER) và quản trị viên (ADMIN).
