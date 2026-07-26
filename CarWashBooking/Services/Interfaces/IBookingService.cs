@@ -1,4 +1,6 @@
-namespace CarWashBooking.Services;
+using CarWasendhBooking.Models.DTOs;
+
+namespace CarWasendhBooking.Services;
 
 /// <summary>
 /// Xử lý đặt lịch rửa xe: xem slot khả dụng, tạo booking, xem lịch sử, hủy.
@@ -6,6 +8,15 @@ namespace CarWashBooking.Services;
 /// </summary>
 public interface IBookingService
 {
+    /// US-10: Lấy 24 khung giờ của ngày, đánh dấu Available/Booked.
+    Task<List<TimeSlotDto>> GetTimeSlotsAsync(DateOnly date);
+
+    /// US-11: Tạo booking mới với status PENDING_PAYMENT.
+    Task<CreateBookingResponse> CreateBookingAsync(int userId, CreateBookingRequest request);
+
+    /// US-12: Xem lịch sử booking của customer hiện tại.
+    Task<List<BookingHistoryItemDto>> GetBookingHistoryAsync(int userId);
+
     /**
      * // comment by Tài: Hủy lịch đặt xe.
      * @author Tài

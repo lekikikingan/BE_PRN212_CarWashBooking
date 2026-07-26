@@ -1,5 +1,6 @@
-using CarWashBooking.Data;
-using CarWashBooking.Services;
+using System.Security.Claims;
+using CarWasendhBooking.Data;
+using CarWasendhBooking.Services;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -45,6 +46,29 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseAuthentication();
+
+// DEV ONLY: auto-auth mọi request khi chưa có session thật.
+// Xóa block này khi BE implement xong Login.
+if (app.Environment.IsDevelopment())
+{
+    app.Use(async (ctx, next) =>
+    {
+        if (ctx.User.Identity?.IsAuthenticated != true)
+        {
+            var claims = new[]
+            {
+                new Claim(ClaimTypes.NameIdentifier, "2"), // Nguyễn Văn A (seed id=2)
+                new Claim(ClaimTypes.Name, "Nguyễn Văn A"),
+                new Claim(ClaimTypes.Email, "nguyen.van.a@gmail.com"),
+                new Claim(ClaimTypes.Role, "CUSTOMER"),
+                new Claim(ClaimTypes.Role, "Admin"), // khớp [Authorize(Roles="Admin")] của admin controllers
+            };
+            ctx.User = new ClaimsPrincipal(new ClaimsIdentity(claims, "DevAuth"));
+        }
+        await next();
+    });
+}
+
 app.UseAuthorization();
 
 app.MapControllers();
