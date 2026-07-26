@@ -32,11 +32,17 @@ public class BookingService : IBookingService
             .ToListAsync();
         var bookedSlotIdSet = bookedSlotIds.ToHashSet();
 
+        var today = DateOnly.FromDateTime(DateTime.Now);
+        var nowTime = TimeOnly.FromDateTime(DateTime.Now);
+
         return allSlots.Select(t => new TimeSlotDto
         {
-            TimeSlotId = t.Id,
-            SlotTime   = t.SlotTime,
-            Status     = bookedSlotIdSet.Contains(t.Id) ? "Booked" : "Available"
+            TimeSlotId      = t.Id,
+            SlotTime        = t.SlotTime,
+            AppointmentDate = date,
+            Status = bookedSlotIdSet.Contains(t.Id) ? "Booked"
+                   : (date == today && t.SlotTime <= nowTime) ? "Passed"
+                   : "Available"
         }).ToList();
     }
 
@@ -47,6 +53,10 @@ public class BookingService : IBookingService
 
         if (request.AppointmentDate < today)
             throw new ArgumentException("You cannot book an appointment for a date in the past");
+
+        var maxDate = today.AddDays(2);
+        if (request.AppointmentDate > maxDate)
+            throw new ArgumentException("Only bookings up to 2 days in advance are allowed");
 
         var package = await _dbContext.Packages.FindAsync(request.PackageId);
         if (package == null || !package.IsActive)
@@ -116,6 +126,7 @@ public class BookingService : IBookingService
             {
                 BookingId = b.Id,
                 PackageName = b.Package.Name,
+                PackagePrice = b.Package.Price,
                 AppointmentDate = b.AppointmentDate,
                 AppointmentTime = b.TimeSlot.SlotTime,
                 Status = b.Status == BookingStatus.PendingPayment ? "PENDING_PAYMENT"

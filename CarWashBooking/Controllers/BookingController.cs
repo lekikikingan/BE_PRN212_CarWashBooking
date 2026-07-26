@@ -25,8 +25,13 @@ public class BookingController : ControllerBase
         if (date == null)
             return BadRequest(new { success = false, message = "date is required", errorCode = "BAD_REQUEST" });
 
-        if (date.Value < DateOnly.FromDateTime(DateTime.Now))
+        var today = DateOnly.FromDateTime(DateTime.Now);
+
+        if (date.Value < today)
             return BadRequest(new { success = false, message = "You cannot book an appointment for a date in the past", errorCode = "BAD_REQUEST" });
+
+        if (date.Value > today.AddDays(2))
+            return BadRequest(new { success = false, message = "Only bookings up to 2 days in advance are allowed", errorCode = "BAD_REQUEST" });
 
         try
         {
