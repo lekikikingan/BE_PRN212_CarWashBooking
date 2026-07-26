@@ -12,7 +12,7 @@ namespace CarWasendhBooking.Controllers;
 /// </summary>
 [ApiController]
 [Route("api/admin/customers")]
-[Authorize(Roles = "Admin")]
+[Authorize(Roles = "ADMIN")]
 public class AdminCustomerController : ControllerBase
 {
     private readonly IAdminCustomerService _service;

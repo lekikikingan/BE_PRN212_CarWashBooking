@@ -13,7 +13,7 @@ namespace CarWasendhBooking.Controllers;
 /// </summary>
 [ApiController]
 [Route("api/admin/transactions")]
-[Authorize(Roles = "Admin")]
+[Authorize(Roles = "ADMIN")]
 public class AdminTransactionController : ControllerBase
 {
     private readonly IAdminTransactionService _service;
@@ -88,6 +88,15 @@ public class AdminTransactionController : ControllerBase
     /// - 404 Not Found: booking không tồn tại ("Không tìm thấy booking").
     /// - 409 Conflict: booking không ở trạng thái PAID ("Chỉ có thể xác nhận hoàn thành cho booking đã thanh toán").
     /// </returns>
+    [HttpGet("{id:int}")]
+    public async Task<IActionResult> GetTransactionDetail(int id)
+    {
+        var detail = await _service.GetTransactionDetailAsync(id);
+        if (detail == null)
+            return NotFound(ApiResponse<TransactionDetailDto>.Fail(404, "Không tìm thấy giao dịch"));
+        return Ok(ApiResponse<TransactionDetailDto>.Ok(detail, "Lấy chi tiết giao dịch thành công"));
+    }
+
     [HttpPatch("{id:int}/complete")]
     public async Task<IActionResult> CompleteBooking(int id)
     {
