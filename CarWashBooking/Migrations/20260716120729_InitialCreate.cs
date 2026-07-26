@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
 
-namespace CarWashBooking.Migrations
+namespace CarWasendhBooking.Migrations
 {
     /// <inheritdoc />
     public partial class InitialCreate : Migration

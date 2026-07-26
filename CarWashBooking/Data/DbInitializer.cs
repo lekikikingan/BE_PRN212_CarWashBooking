@@ -1,9 +1,9 @@
-using CarWashBooking.Models.Entities;
+using CarWasendhBooking.Models.Entities;
 using Microsoft.EntityFrameworkCore;
 using System.Security.Cryptography;
 using System.Text;
 
-namespace CarWashBooking.Data;
+namespace CarWasendhBooking.Data;
 
 public static class DbInitializer
 {
@@ -16,6 +16,7 @@ public static class DbInitializer
         await SeedTimeSlots(db);
         await SeedUsersAsync(db);
         await SeedPackagesAsync(db);
+        await SeedBookingsAsync(db);
     }
 
     private static async Task SeedRolesAsync(CarWashDbContext db)
@@ -110,6 +111,59 @@ public static class DbInitializer
                 IsActive = true
             }
         );
+        await db.SaveChangesAsync();
+    }
+
+    private static async Task SeedBookingsAsync(CarWashDbContext db)
+    {
+        if (await db.Bookings.AnyAsync()) return;
+
+        var customer = await db.Users.FirstAsync(u => u.Email == "nguyen.van.a@gmail.com");
+        var basic    = await db.Packages.FirstAsync(p => p.Name == "Basic");
+        var medium   = await db.Packages.FirstAsync(p => p.Name == "Medium");
+        var premium  = await db.Packages.FirstAsync(p => p.Name == "Premium");
+        var slot800  = await db.TimeSlots.FirstAsync(t => t.SlotTime == new TimeOnly(8, 0));
+        var slot830  = await db.TimeSlots.FirstAsync(t => t.SlotTime == new TimeOnly(8, 30));
+        var slot900  = await db.TimeSlots.FirstAsync(t => t.SlotTime == new TimeOnly(9, 0));
+        var slot930  = await db.TimeSlots.FirstAsync(t => t.SlotTime == new TimeOnly(9, 30));
+
+        var now = DateTime.UtcNow;
+
+        db.Bookings.AddRange(
+            new Booking
+            {
+                CustomerId = customer.Id, PackageId = basic.Id,
+                AppointmentDate = new DateOnly(2026, 7, 20), TimeSlotId = slot800.Id,
+                Status = BookingStatus.Completed,
+                AmountPaid = 50000, PointsUsed = 0, PointsEarned = 5,
+                CreatedAt = now, PaidAt = now, CompletedAt = now
+            },
+            new Booking
+            {
+                CustomerId = customer.Id, PackageId = medium.Id,
+                AppointmentDate = new DateOnly(2026, 7, 22), TimeSlotId = slot830.Id,
+                Status = BookingStatus.Paid,
+                AmountPaid = 145001, PointsUsed = 5, PointsEarned = 15,
+                CreatedAt = now, PaidAt = now
+            },
+            new Booking
+            {
+                CustomerId = customer.Id, PackageId = premium.Id,
+                AppointmentDate = new DateOnly(2026, 7, 30), TimeSlotId = slot900.Id,
+                Status = BookingStatus.PendingPayment,
+                PointsUsed = 0, PointsEarned = 0,
+                CreatedAt = now
+            },
+            new Booking
+            {
+                CustomerId = customer.Id, PackageId = basic.Id,
+                AppointmentDate = new DateOnly(2026, 7, 18), TimeSlotId = slot930.Id,
+                Status = BookingStatus.Cancelled,
+                PointsUsed = 0, PointsEarned = 0,
+                CreatedAt = now, CancelledAt = now
+            }
+        );
+
         await db.SaveChangesAsync();
     }
 
