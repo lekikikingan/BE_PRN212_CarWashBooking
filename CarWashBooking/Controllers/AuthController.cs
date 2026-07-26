@@ -1,7 +1,7 @@
-using CarWashBooking.Services;
+using CarWasendhBooking.Services;
 using Microsoft.AspNetCore.Mvc;
 
-namespace CarWashBooking.Controllers;
+namespace CarWasendhBooking.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
