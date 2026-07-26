@@ -1,4 +1,4 @@
-namespace CarWashBooking.Models.Entities;
+namespace CarWasendhBooking.Models.Entities;
 
 /// <summary>
 /// Trạng thái vòng đời của một booking.

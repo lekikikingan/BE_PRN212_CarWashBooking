@@ -1,4 +1,4 @@
-namespace CarWashBooking.Services;
+namespace CarWasendhBooking.Services;
 
 /// <summary>
 /// Xử lý xác thực người dùng: đăng ký, đăng nhập, đăng xuất.

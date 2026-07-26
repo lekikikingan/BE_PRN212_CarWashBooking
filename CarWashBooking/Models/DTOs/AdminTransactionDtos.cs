@@ -1,6 +1,6 @@
-using CarWashBooking.Models.Entities;
+using CarWasendhBooking.Models.Entities;
 
-namespace CarWashBooking.Models.DTOs;
+namespace CarWasendhBooking.Models.DTOs;
 
 /// <summary>
 /// DTO trả về mỗi dòng giao dịch trong danh sách của Admin (US-21 / BR-21, US-22 / BR-22).
@@ -50,6 +50,28 @@ public class TransactionFilterDto
 
     /// <summary>Lọc theo ngày hẹn đến (bao gồm). Null = không giới hạn cận trên.</summary>
     public DateOnly? ToDate { get; set; }
+}
+
+/// <summary>
+/// DTO trả về chi tiết một giao dịch khi Admin click vào dòng transaction.
+/// </summary>
+public class TransactionDetailDto
+{
+    public int BookingId { get; set; }
+    public string CustomerName { get; set; } = string.Empty;
+    public string CustomerEmail { get; set; } = string.Empty;
+    public string? CustomerPhone { get; set; }
+    public string PackageName { get; set; } = string.Empty;
+    public DateOnly AppointmentDate { get; set; }
+    public TimeOnly AppointmentTime { get; set; }
+    public string Status { get; set; } = string.Empty;
+    public decimal? AmountPaid { get; set; }
+    public int PointsUsed { get; set; }
+    public int PointsEarned { get; set; }
+    public DateTime CreatedAt { get; set; }
+    public DateTime? PaidAt { get; set; }
+    public DateTime? CompletedAt { get; set; }
+    public DateTime? CancelledAt { get; set; }
 }
 
 /// <summary>

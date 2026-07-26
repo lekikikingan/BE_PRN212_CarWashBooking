@@ -1,6 +1,6 @@
-using CarWashBooking.Models.DTOs;
+using CarWasendhBooking.Models.DTOs;
 
-namespace CarWashBooking.Services;
+namespace CarWasendhBooking.Services;
 
 /// <summary>
 /// Quản lý giao dịch từ phía Admin: xem, lọc và xác nhận hoàn thành.
@@ -27,4 +27,6 @@ public interface IAdminTransactionService
     /// ném InvalidOperationException nếu booking không ở trạng thái PAID (Controller trả 409).
     /// </returns>
     Task<CompleteBookingResultDto?> CompleteBookingAsync(int bookingId);
+
+    Task<TransactionDetailDto?> GetTransactionDetailAsync(int bookingId);
 }

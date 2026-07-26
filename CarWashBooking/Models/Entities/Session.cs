@@ -1,4 +1,4 @@
-namespace CarWashBooking.Models.Entities;
+namespace CarWasendhBooking.Models.Entities;
 
 /// <summary>
 /// Phiên đăng nhập của người dùng.

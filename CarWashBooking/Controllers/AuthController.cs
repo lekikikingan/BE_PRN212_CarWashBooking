@@ -1,162 +1,178 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using System.Text.RegularExpressions;
+using System.Security.Claims;
 using System.Security.Cryptography;
-using BCrypt.Net;
-using CarWashBooking.Models;
+using System.Text.RegularExpressions;
 using CarWashBooking.DTOs;
-using Org.BouncyCastle.Crypto.Generators;
+using CarWasendhBooking.Data;
+using CarWasendhBooking.Models.Entities;
+using Microsoft.EntityFrameworkCore;
 
-namespace CarWashBooking.Controllers;
+namespace CarWasendhBooking.Controllers;
 
 [Route("api/[controller]")]
 [ApiController]
 public class AuthController : ControllerBase
 {
-    
-    private static readonly List<User> Users = new List<User>();
-    private static readonly List<Session> Sessions = new List<Session>();
+    private readonly CarWashDbContext _context;
 
-    [HttpPost("register")]
-    public IActionResult Register([FromBody] UserDto dto)
+    public AuthController(CarWashDbContext context) => _context = context;
+
+    [HttpPost("signup")]
+    public async Task<IActionResult> Register([FromBody] UserDto dto)
     {
-        // RULE 1 — Kiểm tra định dạng email
         var emailRegex = @"^[^\s@]+@[^\s@]+\.[^\s@]+$";
         if (!Regex.IsMatch(dto.Email, emailRegex))
-        {
-            return BadRequest(new { message = "Email không đúng định dạng" });
-        }
+            return BadRequest(new { success = false, message = "Email không đúng định dạng" });
 
-        // RULE 2 — Kiểm tra email duy nhất
-        if (Users.Any(u => u.Email.Equals(dto.Email, StringComparison.OrdinalIgnoreCase)))
-        {
-            return Conflict(new { message = "Email đã được sử dụng" });
-        }
+        if (await _context.Users.AnyAsync(u => u.Email == dto.Email))
+            return Conflict(new { success = false, message = "Email đã được sử dụng" });
 
-        // RULE 3 — Kiểm tra độ dài mật khẩu
         if (string.IsNullOrEmpty(dto.Password) || dto.Password.Length < 8)
-        {
-            return BadRequest(new { message = "Mật khẩu phải có tối thiểu 8 ký tự" });
-        }
+            return BadRequest(new { success = false, message = "Mật khẩu phải có tối thiểu 8 ký tự" });
 
-        // RULE 4 — Tạo tài khoản (Mã hóa mật khẩu bằng BCrypt)
-        string salt = BCrypt.Net.BCrypt.GenerateSalt();
-        string passwordHash = BCrypt.Net.BCrypt.HashPassword(dto.Password, salt);
+        var customerRole = await _context.Roles.FirstAsync(r => r.Name == "CUSTOMER");
 
-        var newUser = new User
+        var user = new User
         {
-            Id = Users.Count + 1,
             Email = dto.Email,
-            PasswordHash = passwordHash,
+            PasswordHash = BCrypt.Net.BCrypt.HashPassword(dto.Password),
             FullName = dto.FullName,
-            Phone = dto.Phone
+            Phone = dto.Phone,
+            RoleId = customerRole.Id
         };
-        Users.Add(newUser);
+        _context.Users.Add(user);
+        await _context.SaveChangesAsync();
 
-        return StatusCode(201, new { message = "Đăng ký thành công!" });
-    }
-
-    
-    [HttpPost("login")]
-    public IActionResult Login([FromBody] LoginDto dto)
-    {
-        // RULE 1 & 2 — Xác thực email & mật khẩu
-        var user = Users.FirstOrDefault(u => u.Email.Equals(dto.Email, StringComparison.OrdinalIgnoreCase));
-        if (user == null || !BCrypt.Net.BCrypt.Verify(dto.Password, user.PasswordHash))
+        string sessionId = Convert.ToHexString(RandomNumberGenerator.GetBytes(32)).ToLower();
+        _context.Sessions.Add(new Session
         {
-            return Unauthorized(new { message = "Email hoặc mật khẩu không đúng" });
-        }
-
-        // RULE 3 — Tạo phiên đăng nhập (Token ngẫu nhiên)
-        string token = Convert.ToHexString(RandomNumberGenerator.GetBytes(32)).ToLower();
-        var expiresAt = DateTime.Now.AddDays(1);
-
-        Sessions.Add(new Session
-        {
-            Id = token,
+            SessionId = sessionId,
             UserId = user.Id,
-            CreatedAt = DateTime.Now,
-            ExpiresAt = expiresAt
+            ExpiresAt = DateTime.UtcNow.AddHours(8)
         });
+        await _context.SaveChangesAsync();
 
-        // Gửi session_id về dưới dạng Cookie HttpOnly
-        var cookieOptions = new CookieOptions
+        SetSessionCookie(sessionId, DateTime.UtcNow.AddHours(8));
+
+        return StatusCode(201, new
         {
-            HttpOnly = true,
-            Expires = expiresAt,
-            Secure = false // false để chạy localhost
-        };
-        Response.Cookies.Append("session_id", token, cookieOptions);
-
-        return Ok(new { message = "Đăng nhập thành công" });
+            success = true,
+            message = "Đăng ký thành công!",
+            data = new
+            {
+                sessionId,
+                userId = user.Id.ToString(),
+                fullName = user.FullName,
+                email = user.Email,
+                role = customerRole.Name,
+                totalPoints = 0
+            }
+        });
     }
 
-   
+    [HttpPost("login")]
+    public async Task<IActionResult> Login([FromBody] LoginDto dto)
+    {
+        var user = await _context.Users
+            .Include(u => u.Role)
+            .FirstOrDefaultAsync(u => u.Email == dto.Email);
+
+        if (user == null || !BCrypt.Net.BCrypt.Verify(dto.Password, user.PasswordHash))
+            return Unauthorized(new { success = false, message = "Email hoặc mật khẩu không đúng" });
+
+        string sessionId = Convert.ToHexString(RandomNumberGenerator.GetBytes(32)).ToLower();
+        _context.Sessions.Add(new Session
+        {
+            SessionId = sessionId,
+            UserId = user.Id,
+            ExpiresAt = DateTime.UtcNow.AddHours(8)
+        });
+        await _context.SaveChangesAsync();
+
+        SetSessionCookie(sessionId, DateTime.UtcNow.AddHours(8));
+
+        return Ok(new
+        {
+            success = true,
+            message = "Đăng nhập thành công",
+            data = new
+            {
+                sessionId,
+                userId = user.Id.ToString(),
+                fullName = user.FullName,
+                email = user.Email,
+                role = user.Role.Name,
+                totalPoints = user.TotalPoints
+            }
+        });
+    }
+
+    [Authorize]
     [HttpPost("logout")]
-    public IActionResult Logout()
+    public async Task<IActionResult> Logout()
     {
-        if (!Request.Cookies.TryGetValue("session_id", out string? token))
-        {
-            return Unauthorized(new { message = "Phiên đăng nhập không hợp lệ hoặc đã hết hạn" });
-        }
+        if (Request.Cookies.TryGetValue("session_id", out var sessionId))
+            await _context.Sessions.Where(s => s.SessionId == sessionId).ExecuteDeleteAsync();
 
-        var session = Sessions.FirstOrDefault(s => s.Id == token && s.ExpiresAt > DateTime.Now);
-        if (session == null)
-        {
-            return Unauthorized(new { message = "Phiên đăng nhập không hợp lệ hoặc đã hết hạn" });
-        }
-
-        // RULE 1 — Hủy phiên phía server
-        Sessions.Remove(session);
-
-        // RULE 2 — Xóa cookie phía client
-        Response.Cookies.Delete("session_id");
-
-        return Ok(new { message = "Đăng xuất thành công" });
+        return Ok(new { success = true, message = "Đăng xuất thành công" });
     }
 
-  
+    [Authorize]
     [HttpPut("profile")]
-    public IActionResult UpdateProfile([FromBody] UserDto dto)
+    public async Task<IActionResult> UpdateProfile([FromBody] UserDto dto)
     {
-        if (!Request.Cookies.TryGetValue("session_id", out string? token))
-        {
+        if (!int.TryParse(User.FindFirst(ClaimTypes.NameIdentifier)?.Value, out var userId))
             return Unauthorized(new { message = "Phiên đăng nhập không hợp lệ hoặc đã hết hạn" });
-        }
 
-        var session = Sessions.FirstOrDefault(s => s.Id == token && s.ExpiresAt > DateTime.Now);
-        if (session == null)
-        {
-            return Unauthorized(new { message = "Phiên đăng nhập không hợp lệ hoặc đã hết hạn" });
-        }
-
-        var currentUser = Users.FirstOrDefault(u => u.Id == session.UserId);
-        if (currentUser == null)
-        {
+        var user = await _context.Users.FindAsync(userId);
+        if (user == null)
             return NotFound(new { message = "Không tìm thấy người dùng" });
-        }
 
-        // RULE 1 — Kiểm tra định dạng số điện thoại
         var phoneRegex = @"^0\d{9}$";
         if (!string.IsNullOrEmpty(dto.Phone) && !Regex.IsMatch(dto.Phone, phoneRegex))
-        {
             return BadRequest(new { message = "Số điện thoại không hợp lệ" });
-        }
 
-        // RULE 2 — Kiểm tra email mới không trùng người khác
-        if (!dto.Email.Equals(currentUser.Email, StringComparison.OrdinalIgnoreCase))
+        if (!dto.Email.Equals(user.Email, StringComparison.OrdinalIgnoreCase))
         {
-            bool emailExists = Users.Any(u => u.Id != currentUser.Id && u.Email.Equals(dto.Email, StringComparison.OrdinalIgnoreCase));
-            if (emailExists)
-            {
+            if (await _context.Users.AnyAsync(u => u.Id != userId && u.Email == dto.Email))
                 return Conflict(new { message = "Email đã được sử dụng" });
-            }
         }
 
-        // RULE 3 — Cập nhật thông tin vào hệ thống
-        currentUser.FullName = dto.FullName;
-        currentUser.Email = dto.Email;
-        currentUser.Phone = dto.Phone;
+        user.FullName = dto.FullName;
+        user.Email = dto.Email;
+        user.Phone = dto.Phone;
+        await _context.SaveChangesAsync();
 
-        return Ok(new { message = "Cập nhật thông tin thành công!", user = new { currentUser.Email, currentUser.FullName, currentUser.Phone } });
+        return Ok(new { message = "Cập nhật thông tin thành công!", user = new { user.Email, user.FullName, user.Phone } });
+    }
+
+    /// <summary>
+    /// Ghi sessionId vào cookie "session_id" trên trình duyệt của client.
+    ///
+    /// Cơ chế hoạt động:
+    ///   1. Server gọi hàm này sau khi tạo Session thành công trong DB.
+    ///   2. ASP.NET Core tự thêm header "Set-Cookie: session_id=&lt;value&gt;" vào HTTP response.
+    ///   3. Trình duyệt nhận response → lưu cookie tự động.
+    ///   4. Mọi request tiếp theo, trình duyệt tự đính kèm cookie này vào header "Cookie".
+    ///   5. SessionAuthHandler đọc "session_id" từ cookie, tra bảng Sessions trong DB,
+    ///      nếu hợp lệ và chưa hết hạn → populate User.Claims → [Authorize] hoạt động.
+    ///
+    /// Các tuỳ chọn bảo mật:
+    ///   - HttpOnly : JS phía client không đọc được cookie → chống XSS.
+    ///   - Secure   : Chỉ gửi cookie qua HTTPS (tắt khi dev localhost, bật khi production).
+    ///   - SameSite : Lax = cookie được gửi khi navigate sang site, nhưng không gửi
+    ///                trong cross-site POST → giảm nguy cơ CSRF.
+    ///   - Expires  : Cookie tự xoá ở trình duyệt sau thời điểm này (khớp với ExpiresAt trong DB).
+    /// </summary>
+    private void SetSessionCookie(string sessionId, DateTime expiresAt)
+    {
+        Response.Cookies.Append("session_id", sessionId, new CookieOptions
+        {
+            HttpOnly = true,
+            Secure   = false, // đổi thành true khi deploy HTTPS
+            Expires  = expiresAt,
+            SameSite = SameSiteMode.Lax
+        });
     }
 }

@@ -1,4 +1,4 @@
-namespace CarWashBooking.Models.DTOs;
+namespace CarWasendhBooking.Models.DTOs;
 
 /// <summary>
 /// DTO nhận dữ liệu khi Admin tạo mới một gói dịch vụ (US-05).

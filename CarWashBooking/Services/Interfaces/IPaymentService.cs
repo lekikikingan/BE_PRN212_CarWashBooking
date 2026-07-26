@@ -1,6 +1,6 @@
-using CarWashBooking.Models.DTOs;
+using CarWasendhBooking.Models.DTOs;
 
-namespace CarWashBooking.Services;
+namespace CarWasendhBooking.Services;
 
 /// <summary>
 /// Xử lý thanh toán giả lập và điểm thưởng.

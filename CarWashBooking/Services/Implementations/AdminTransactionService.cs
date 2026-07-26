@@ -1,9 +1,9 @@
-using CarWashBooking.Data;
-using CarWashBooking.Models.DTOs;
-using CarWashBooking.Models.Entities;
+using CarWasendhBooking.Data;
+using CarWasendhBooking.Models.DTOs;
+using CarWasendhBooking.Models.Entities;
 using Microsoft.EntityFrameworkCore;
 
-namespace CarWashBooking.Services;
+namespace CarWasendhBooking.Services;
 
 /// <summary>
 /// Lớp triển khai nghiệp vụ quản lý giao dịch cho Admin.
@@ -65,6 +65,41 @@ public class AdminTransactionService : IAdminTransactionService
                 PaidAt = b.PaidAt
             })
             .ToListAsync();
+    }
+
+    /// <inheritdoc />
+    public async Task<TransactionDetailDto?> GetTransactionDetailAsync(int bookingId)
+    {
+        var booking = await _dbContext.Bookings
+            .AsNoTracking()
+            .Include(b => b.Customer)
+            .Include(b => b.Package)
+            .Include(b => b.TimeSlot)
+            .FirstOrDefaultAsync(b => b.Id == bookingId);
+
+        if (booking == null) return null;
+
+        return new TransactionDetailDto
+        {
+            BookingId       = booking.Id,
+            CustomerName    = booking.Customer.FullName,
+            CustomerEmail   = booking.Customer.Email,
+            CustomerPhone   = booking.Customer.Phone,
+            PackageName     = booking.Package.Name,
+            AppointmentDate = booking.AppointmentDate,
+            AppointmentTime = booking.TimeSlot.SlotTime,
+            Status          = booking.Status == BookingStatus.PendingPayment ? "PENDING_PAYMENT"
+                            : booking.Status == BookingStatus.Paid           ? "PAID"
+                            : booking.Status == BookingStatus.Completed       ? "COMPLETED"
+                                                                              : "CANCELLED",
+            AmountPaid      = booking.AmountPaid,
+            PointsUsed      = booking.PointsUsed,
+            PointsEarned    = booking.PointsEarned,
+            CreatedAt       = booking.CreatedAt,
+            PaidAt          = booking.PaidAt,
+            CompletedAt     = booking.CompletedAt,
+            CancelledAt     = booking.CancelledAt,
+        };
     }
 
     /// <inheritdoc />

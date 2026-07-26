@@ -1,6 +1,6 @@
-using CarWashBooking.Models.DTOs;
+using CarWasendhBooking.Models.DTOs;
 
-namespace CarWashBooking.Services;
+namespace CarWasendhBooking.Services;
 
 /// <summary>
 /// Quản lý khách hàng từ phía Admin: xem danh sách và chi tiết.

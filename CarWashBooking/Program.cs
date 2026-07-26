@@ -1,5 +1,7 @@
-using CarWashBooking.Data;
-using CarWashBooking.Services;
+using CarWasendhBooking.Auth;
+using CarWasendhBooking.Data;
+using CarWasendhBooking.Services;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -13,14 +15,9 @@ builder.Services.AddSwaggerGen();
 builder.Services.AddDbContext<CarWashDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
 
-// Cookie-based session authentication (không dùng JWT)
-// SessionId được lưu trong cookie, validate qua bảng Sessions trong DB
-builder.Services.AddAuthentication("Cookies")
-    .AddCookie("Cookies", options =>
-    {
-        options.LoginPath = "/api/auth/login";
-        options.ExpireTimeSpan = TimeSpan.FromHours(8);
-    });
+// Session-based auth: FE gửi "session_id" cookie → SessionAuthHandler validate qua bảng Sessions
+builder.Services.AddAuthentication("SessionAuth")
+    .AddScheme<AuthenticationSchemeOptions, SessionAuthHandler>("SessionAuth", null);
 
 builder.Services.AddAuthorization();
 

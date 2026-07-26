@@ -1,6 +1,6 @@
-using CarWashBooking.Models.DTOs;
+using CarWasendhBooking.Models.DTOs;
 
-namespace CarWashBooking.Services;
+namespace CarWasendhBooking.Services;
 
 /// <summary>
 /// Interface định nghĩa các dịch vụ quản lý gói dịch vụ rửa xe cho Admin.

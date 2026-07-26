@@ -1,4 +1,4 @@
-namespace CarWashBooking.Models.Entities;
+namespace CarWasendhBooking.Models.Entities;
 
 /// <summary>
 /// Khung giờ cố định trong ngày để đặt lịch rửa xe.

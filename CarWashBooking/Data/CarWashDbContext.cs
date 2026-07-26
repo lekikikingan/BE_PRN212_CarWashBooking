@@ -1,7 +1,7 @@
-using CarWashBooking.Models.Entities;
+using CarWasendhBooking.Models.Entities;
 using Microsoft.EntityFrameworkCore;
 
-namespace CarWashBooking.Data;
+namespace CarWasendhBooking.Data;
 
 public class CarWashDbContext : DbContext
 {

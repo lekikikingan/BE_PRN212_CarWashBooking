@@ -1,9 +1,9 @@
-namespace CarWashBooking.Services;
+using CarWasendhBooking.Models.DTOs;
 
-/// <summary>
-/// Xử lý hồ sơ khách hàng: xem và cập nhật thông tin cá nhân, xem điểm thưởng.
-/// US-04 (Update Profile).
-/// </summary>
+namespace CarWasendhBooking.Services;
+
 public interface IProfileService
 {
+    Task<ProfileResponse> GetProfileAsync(int userId);
+    Task<ProfileResponse> UpdateProfileAsync(int userId, UpdateProfileRequest request);
 }
