@@ -1,9 +1,9 @@
-using CarWashBooking.Models.Common;
-using CarWashBooking.Models.DTOs;
-using CarWashBooking.Services;
+using CarWasendhBooking.Models.Common;
+using CarWasendhBooking.Models.DTOs;
+using CarWasendhBooking.Services;
 using Microsoft.AspNetCore.Mvc;
 
-namespace CarWashBooking.Controllers;
+namespace CarWasendhBooking.Controllers;
 
 /// <summary>
 /// Controller xử lý các yêu cầu liên quan đến Gói dịch vụ rửa xe cho Admin.
