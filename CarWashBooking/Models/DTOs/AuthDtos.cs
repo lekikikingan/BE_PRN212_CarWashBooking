@@ -1,4 +1,4 @@
-namespace CarWashBooking.Models.DTOs;
+namespace CarWasendhBooking.Models.DTOs;
 
 public class RegisterRequest
 {

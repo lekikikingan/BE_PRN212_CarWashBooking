@@ -1,4 +1,4 @@
-namespace CarWashBooking.Models.DTOs;
+namespace CarWasendhBooking.Models.DTOs;
 
 /// <summary>
 /// DTO chứa thông tin điểm thưởng của khách hàng.

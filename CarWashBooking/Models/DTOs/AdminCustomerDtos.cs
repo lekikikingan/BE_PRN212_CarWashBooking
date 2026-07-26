@@ -1,4 +1,4 @@
-namespace CarWashBooking.Models.DTOs;
+namespace CarWasendhBooking.Models.DTOs;
 
 /// <summary>
 /// DTO trả về mỗi dòng trong danh sách khách hàng cho Admin (US-19 / BR-19).

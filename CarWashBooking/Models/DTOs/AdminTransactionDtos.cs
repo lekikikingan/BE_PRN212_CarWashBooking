@@ -1,6 +1,6 @@
-using CarWashBooking.Models.Entities;
+using CarWasendhBooking.Models.Entities;
 
-namespace CarWashBooking.Models.DTOs;
+namespace CarWasendhBooking.Models.DTOs;
 
 /// <summary>
 /// DTO trả về mỗi dòng giao dịch trong danh sách của Admin (US-21 / BR-21, US-22 / BR-22).

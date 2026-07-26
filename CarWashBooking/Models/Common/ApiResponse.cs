@@ -1,4 +1,4 @@
-namespace CarWashBooking.Models.Common;
+namespace CarWasendhBooking.Models.Common;
 
 /// <summary>
 /// Chuẩn hóa cấu trúc phản hồi API (API Response Envelope) cho toàn bộ hệ thống.
