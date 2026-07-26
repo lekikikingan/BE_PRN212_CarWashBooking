@@ -27,4 +27,6 @@ public interface IAdminTransactionService
     /// ném InvalidOperationException nếu booking không ở trạng thái PAID (Controller trả 409).
     /// </returns>
     Task<CompleteBookingResultDto?> CompleteBookingAsync(int bookingId);
+
+    Task<TransactionDetailDto?> GetTransactionDetailAsync(int bookingId);
 }

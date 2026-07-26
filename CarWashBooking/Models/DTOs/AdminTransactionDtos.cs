@@ -53,6 +53,28 @@ public class TransactionFilterDto
 }
 
 /// <summary>
+/// DTO trả về chi tiết một giao dịch khi Admin click vào dòng transaction.
+/// </summary>
+public class TransactionDetailDto
+{
+    public int BookingId { get; set; }
+    public string CustomerName { get; set; } = string.Empty;
+    public string CustomerEmail { get; set; } = string.Empty;
+    public string? CustomerPhone { get; set; }
+    public string PackageName { get; set; } = string.Empty;
+    public DateOnly AppointmentDate { get; set; }
+    public TimeOnly AppointmentTime { get; set; }
+    public string Status { get; set; } = string.Empty;
+    public decimal? AmountPaid { get; set; }
+    public int PointsUsed { get; set; }
+    public int PointsEarned { get; set; }
+    public DateTime CreatedAt { get; set; }
+    public DateTime? PaidAt { get; set; }
+    public DateTime? CompletedAt { get; set; }
+    public DateTime? CancelledAt { get; set; }
+}
+
+/// <summary>
 /// DTO trả về kết quả sau khi Admin xác nhận hoàn thành booking (US-23 / BR-23).
 /// </summary>
 public class CompleteBookingResultDto
