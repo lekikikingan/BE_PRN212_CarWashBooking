@@ -19,6 +19,9 @@ public class CustomerListItemDto
 
     /// <summary>Tổng điểm thưởng hiện có.</summary>
     public int TotalPoints { get; set; }
+
+    /// <summary>Thời điểm đăng ký tài khoản (dùng để hiển thị và lọc theo ngày).</summary>
+    public DateTime CreatedAt { get; set; }
 }
 
 /// <summary>
@@ -40,4 +43,23 @@ public class CustomerDetailDto
 
     /// <summary>Tổng điểm thưởng hiện có.</summary>
     public int TotalPoints { get; set; }
+}
+
+/// <summary>
+/// DTO nhận điều kiện tìm kiếm và lọc danh sách khách hàng từ Admin (US-19 mở rộng).
+/// Tất cả tham số đều tùy chọn; kết hợp bằng logic AND.
+/// </summary>
+public class CustomerFilterDto
+{
+    /// <summary>
+    /// Từ khóa tìm kiếm — khớp một phần (không phân biệt hoa thường) với
+    /// Họ tên, Email hoặc Số điện thoại. Null/rỗng = không tìm kiếm.
+    /// </summary>
+    public string? Search { get; set; }
+
+    /// <summary>Lọc theo ngày đăng ký từ (bao gồm). Null = không giới hạn cận dưới.</summary>
+    public DateOnly? FromDate { get; set; }
+
+    /// <summary>Lọc theo ngày đăng ký đến (bao gồm). Null = không giới hạn cận trên.</summary>
+    public DateOnly? ToDate { get; set; }
 }
