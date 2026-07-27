@@ -6,7 +6,7 @@ namespace CarWasendhBooking.Services;
 
 /// <summary>
 /// Lớp triển khai nghiệp vụ quản lý khách hàng cho Admin.
-/// US-19 (Customer List), US-20 (Customer Detail).
+/// US-19 (Customer List + Search/Filter), US-20 (Customer Detail).
 /// </summary>
 public class AdminCustomerService : IAdminCustomerService
 {
@@ -22,12 +22,42 @@ public class AdminCustomerService : IAdminCustomerService
     }
 
     /// <inheritdoc />
-    public async Task<List<CustomerListItemDto>> GetCustomersAsync()
+    public async Task<List<CustomerListItemDto>> GetCustomersAsync(CustomerFilterDto? filter = null)
     {
-        // BR-19 — Chỉ lấy user có role = CUSTOMER, sắp xếp mới nhất trước
-        return await _dbContext.Users
+        // BR-19 — Chỉ lấy user có role = CUSTOMER
+        var query = _dbContext.Users
             .AsNoTracking()
-            .Where(u => u.Role.Name == "CUSTOMER")
+            .Where(u => u.Role.Name == "CUSTOMER");
+
+        if (filter != null)
+        {
+            // Tìm kiếm theo tên / email / số điện thoại (khớp một phần, không phân biệt hoa thường)
+            if (!string.IsNullOrWhiteSpace(filter.Search))
+            {
+                var keyword = filter.Search.Trim().ToLower();
+                query = query.Where(u =>
+                    u.FullName.ToLower().Contains(keyword)
+                    || u.Email.ToLower().Contains(keyword)
+                    || (u.Phone != null && u.Phone.Contains(keyword)));
+            }
+
+            // Lọc theo ngày đăng ký (CreatedAt) — kết hợp AND
+            if (filter.FromDate.HasValue)
+            {
+                var fromDateTime = filter.FromDate.Value.ToDateTime(TimeOnly.MinValue);
+                query = query.Where(u => u.CreatedAt >= fromDateTime);
+            }
+
+            if (filter.ToDate.HasValue)
+            {
+                // Bao gồm trọn ngày ToDate → so sánh nhỏ hơn 00:00 của ngày kế tiếp
+                var toExclusive = filter.ToDate.Value.AddDays(1).ToDateTime(TimeOnly.MinValue);
+                query = query.Where(u => u.CreatedAt < toExclusive);
+            }
+        }
+
+        // Sắp xếp mới nhất trước
+        return await query
             .OrderByDescending(u => u.CreatedAt)
             .Select(u => new CustomerListItemDto
             {
@@ -35,7 +65,8 @@ public class AdminCustomerService : IAdminCustomerService
                 Email = u.Email,
                 FullName = u.FullName,
                 Phone = u.Phone,
-                TotalPoints = u.TotalPoints
+                TotalPoints = u.TotalPoints,
+                CreatedAt = u.CreatedAt
             })
             .ToListAsync();
     }
