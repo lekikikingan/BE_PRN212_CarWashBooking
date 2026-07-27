@@ -6,6 +6,7 @@ using CarWashBooking.Models;
 using CarWashBooking.DTOs;
 using Org.BouncyCastle.Crypto.Generators;
 
+
 namespace CarWashBooking.Controllers;
 
 [Route("api/[controller]")]
