@@ -24,26 +24,31 @@ public class AdminTransactionController : ControllerBase
     /// API Xem và lọc danh sách giao dịch (US-21 / BR-21, US-22 / BR-22).
     /// Endpoint: GET /api/admin/transactions?status=&amp;fromDate=&amp;toDate=
     /// </summary>
+    /// <param name="search">
+    /// String (tùy chọn) - NGUỒN: Query Parameter - Từ khóa tìm theo tên/email/số điện thoại khách hàng (khớp một phần).
+    /// </param>
     /// <param name="status">
     /// String (tùy chọn) - NGUỒN: Query Parameter - Trạng thái cần lọc: PAID, COMPLETED, CANCELLED.
     /// </param>
-    /// <param name="fromDate">DateOnly (tùy chọn) - NGUỒN: Query Parameter - Ngày hẹn từ (yyyy-MM-dd).</param>
-    /// <param name="toDate">DateOnly (tùy chọn) - NGUỒN: Query Parameter - Ngày hẹn đến (yyyy-MM-dd).</param>
+    /// <param name="month">Int (tùy chọn) - NGUỒN: Query Parameter - Tháng cần lọc (1–12), dùng năm hiện tại.</param>
+    /// <param name="today">Bool (tùy chọn) - NGUỒN: Query Parameter - True = chỉ lấy giao dịch hôm nay, ưu tiên hơn month.</param>
     /// <returns>
     /// ApiResponse&lt;List&lt;TransactionItemDto&gt;&gt;. Chỉ gồm booking PAID/COMPLETED thỏa điều kiện lọc.
     /// - 200 OK: trả về danh sách; nếu rỗng kèm message "Không có giao dịch phù hợp".
-    /// - 400 Bad Request: fromDate &gt; toDate ("Khoảng ngày không hợp lệ"), hoặc status không hợp lệ.
+    /// - 400 Bad Request: status không hợp lệ hoặc month ngoài khoảng 1–12.
     /// </returns>
     [HttpGet]
     public async Task<IActionResult> GetTransactions(
+        [FromQuery] string? search,
         [FromQuery] string? status,
-        [FromQuery] DateOnly? fromDate,
-        [FromQuery] DateOnly? toDate)
+        [FromQuery] int? month,
+        [FromQuery] bool today = false)
     {
         var filter = new TransactionFilterDto
         {
-            FromDate = fromDate,
-            ToDate = toDate
+            Search = search,
+            Month = month,
+            Today = today
         };
 
         // BR-22 — Validate status filter (nếu có)
@@ -61,10 +66,10 @@ public class AdminTransactionController : ControllerBase
             filter.Status = parsedStatus;
         }
 
-        // BR-22 EXCEPTION — Khoảng ngày không hợp lệ
-        if (fromDate.HasValue && toDate.HasValue && fromDate.Value > toDate.Value)
+        // Validate tháng
+        if (month.HasValue && (month.Value < 1 || month.Value > 12))
         {
-            return BadRequest(ApiResponse<List<TransactionItemDto>>.Fail(400, "Khoảng ngày không hợp lệ"));
+            return BadRequest(ApiResponse<List<TransactionItemDto>>.Fail(400, "Tháng không hợp lệ. Chỉ chấp nhận từ 1 đến 12"));
         }
 
         var transactions = await _service.GetTransactionsAsync(filter);

@@ -40,16 +40,22 @@ public class TransactionItemDto
 public class TransactionFilterDto
 {
     /// <summary>
+    /// Từ khóa tìm kiếm — khớp một phần (không phân biệt hoa thường) với
+    /// Họ tên, Email hoặc Số điện thoại của khách hàng. Null/rỗng = không tìm kiếm.
+    /// </summary>
+    public string? Search { get; set; }
+
+    /// <summary>
     /// Lọc theo trạng thái booking. Giá trị hợp lệ: PAID, COMPLETED, CANCELLED.
     /// Null = không lọc theo trạng thái.
     /// </summary>
     public BookingStatus? Status { get; set; }
 
-    /// <summary>Lọc theo ngày hẹn từ (bao gồm). Null = không giới hạn cận dưới.</summary>
-    public DateOnly? FromDate { get; set; }
+    /// <summary>Lọc theo tháng (1–12) trong năm hiện tại. Null = không lọc theo tháng.</summary>
+    public int? Month { get; set; }
 
-    /// <summary>Lọc theo ngày hẹn đến (bao gồm). Null = không giới hạn cận trên.</summary>
-    public DateOnly? ToDate { get; set; }
+    /// <summary>True = chỉ lấy giao dịch hôm nay, ưu tiên hơn Month nếu cả hai được truyền.</summary>
+    public bool Today { get; set; }
 }
 
 /// <summary>

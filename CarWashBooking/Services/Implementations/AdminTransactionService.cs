@@ -33,21 +33,33 @@ public class AdminTransactionService : IAdminTransactionService
         // BR-22 — Áp dụng bộ lọc (AND) nếu có
         if (filter != null)
         {
-            // RULE 1 — Lọc theo trạng thái
+            // RULE 1 — Tìm kiếm theo tên / email / số điện thoại khách hàng
+            if (!string.IsNullOrWhiteSpace(filter.Search))
+            {
+                var keyword = filter.Search.Trim().ToLower();
+                query = query.Where(b =>
+                    b.Customer.FullName.ToLower().Contains(keyword)
+                    || b.Customer.Email.ToLower().Contains(keyword)
+                    || (b.Customer.Phone != null && b.Customer.Phone.Contains(keyword)));
+            }
+
+            // RULE 2 — Lọc theo trạng thái
             if (filter.Status.HasValue)
             {
                 query = query.Where(b => b.Status == filter.Status.Value);
             }
 
-            // RULE 2 — Lọc theo khoảng ngày hẹn
-            if (filter.FromDate.HasValue)
+            // RULE 2 — Lọc theo ngày hẹn (today ưu tiên hơn month)
+            if (filter.Today)
             {
-                query = query.Where(b => b.AppointmentDate >= filter.FromDate.Value);
+                var todayDate = DateOnly.FromDateTime(DateTime.Today);
+                query = query.Where(b => b.AppointmentDate == todayDate);
             }
-
-            if (filter.ToDate.HasValue)
+            else if (filter.Month.HasValue)
             {
-                query = query.Where(b => b.AppointmentDate <= filter.ToDate.Value);
+                var year = DateTime.Today.Year;
+                query = query.Where(b => b.AppointmentDate.Month == filter.Month.Value
+                                      && b.AppointmentDate.Year == year);
             }
         }
 
