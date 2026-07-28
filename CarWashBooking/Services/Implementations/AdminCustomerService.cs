@@ -41,6 +41,17 @@ public class AdminCustomerService : IAdminCustomerService
                     || (u.Phone != null && u.Phone.Contains(keyword)));
             }
 
+            // Lọc theo trạng thái hoạt động (dựa trên có booking hay không)
+            if (!string.IsNullOrWhiteSpace(filter.Status))
+            {
+                query = filter.Status.ToUpper() switch
+                {
+                    "ACTIVE"   => query.Where(u => u.Bookings.Any()),
+                    "INACTIVE" => query.Where(u => !u.Bookings.Any()),
+                    _          => query
+                };
+            }
+
             // Lọc theo ngày đăng ký (CreatedAt) — kết hợp AND
             if (filter.FromDate.HasValue)
             {
@@ -66,6 +77,7 @@ public class AdminCustomerService : IAdminCustomerService
                 FullName = u.FullName,
                 Phone = u.Phone,
                 TotalPoints = u.TotalPoints,
+                Status = u.Bookings.Any() ? "ACTIVE" : "INACTIVE",
                 CreatedAt = u.CreatedAt
             })
             .ToListAsync();
@@ -88,4 +100,5 @@ public class AdminCustomerService : IAdminCustomerService
             })
             .FirstOrDefaultAsync();
     }
+
 }

@@ -20,6 +20,9 @@ public class CustomerListItemDto
     /// <summary>Tổng điểm thưởng hiện có.</summary>
     public int TotalPoints { get; set; }
 
+    /// <summary>Trạng thái hoạt động: ACTIVE (đã có booking), INACTIVE (chưa có booking).</summary>
+    public string Status { get; set; } = string.Empty;
+
     /// <summary>Thời điểm đăng ký tài khoản (dùng để hiển thị và lọc theo ngày).</summary>
     public DateTime CreatedAt { get; set; }
 }
@@ -56,6 +59,9 @@ public class CustomerFilterDto
     /// Họ tên, Email hoặc Số điện thoại. Null/rỗng = không tìm kiếm.
     /// </summary>
     public string? Search { get; set; }
+
+    /// <summary>Lọc theo trạng thái hoạt động. Giá trị hợp lệ: ACTIVE, INACTIVE. Null = không lọc.</summary>
+    public string? Status { get; set; }
 
     /// <summary>Lọc theo ngày đăng ký từ (bao gồm). Null = không giới hạn cận dưới.</summary>
     public DateOnly? FromDate { get; set; }
