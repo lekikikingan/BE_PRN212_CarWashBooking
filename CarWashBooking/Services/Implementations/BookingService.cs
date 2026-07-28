@@ -159,9 +159,9 @@ public class BookingService : IBookingService
         }
 
         // Kiểm tra trạng thái booking
-        if (booking.Status != BookingStatus.PendingPayment)
+        if (booking.Status != BookingStatus.PendingPayment && booking.Status != BookingStatus.Paid)
         {
-            throw new InvalidOperationException("Only bookings pending payment can be cancelled");
+            throw new InvalidOperationException("Chỉ có thể hủy booking đang chờ thanh toán hoặc đã thanh toán");
         }
 
         // Cập nhật trạng thái hủy

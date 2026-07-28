@@ -28,6 +28,15 @@ public class AuthController : ControllerBase
         if (await _context.Users.AnyAsync(u => u.Email == dto.Email))
             return Conflict(new { success = false, message = "Email đã được sử dụng" });
 
+        if (!string.IsNullOrEmpty(dto.Phone))
+        {
+            if (!Regex.IsMatch(dto.Phone, @"^0\d{9}$"))
+                return BadRequest(new { success = false, message = "Số điện thoại không hợp lệ" });
+
+            if (await _context.Users.AnyAsync(u => u.Phone == dto.Phone))
+                return Conflict(new { success = false, message = "Số điện thoại đã được sử dụng" });
+        }
+
         if (string.IsNullOrEmpty(dto.Password) || dto.Password.Length < 8)
             return BadRequest(new { success = false, message = "Mật khẩu phải có tối thiểu 8 ký tự" });
 
@@ -130,8 +139,14 @@ public class AuthController : ControllerBase
             return NotFound(new { message = "Không tìm thấy người dùng" });
 
         var phoneRegex = @"^0\d{9}$";
-        if (!string.IsNullOrEmpty(dto.Phone) && !Regex.IsMatch(dto.Phone, phoneRegex))
-            return BadRequest(new { message = "Số điện thoại không hợp lệ" });
+        if (!string.IsNullOrEmpty(dto.Phone))
+        {
+            if (!Regex.IsMatch(dto.Phone, phoneRegex))
+                return BadRequest(new { message = "Số điện thoại không hợp lệ" });
+
+            if (await _context.Users.AnyAsync(u => u.Id != userId && u.Phone == dto.Phone))
+                return Conflict(new { message = "Số điện thoại đã được sử dụng" });
+        }
 
         if (!dto.Email.Equals(user.Email, StringComparison.OrdinalIgnoreCase))
         {
