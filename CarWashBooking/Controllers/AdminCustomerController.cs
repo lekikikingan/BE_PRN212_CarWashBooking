@@ -16,8 +16,13 @@ namespace CarWasendhBooking.Controllers;
 public class AdminCustomerController : ControllerBase
 {
     private readonly IAdminCustomerService _service;
+    private readonly IBookingService _bookingService;
 
-    public AdminCustomerController(IAdminCustomerService service) => _service = service;
+    public AdminCustomerController(IAdminCustomerService service, IBookingService bookingService)
+    {
+        _service = service;
+        _bookingService = bookingService;
+    }
 
     /// <summary>
     /// API Xem danh sách khách hàng, hỗ trợ tìm kiếm và lọc theo ngày đăng ký (US-19 / BR-19).
@@ -26,20 +31,29 @@ public class AdminCustomerController : ControllerBase
     /// <param name="search">
     /// String (tùy chọn) - NGUỒN: Query Parameter - Từ khóa tìm theo tên/email/số điện thoại (khớp một phần).
     /// </param>
+    /// <param name="status">String (tùy chọn) - NGUỒN: Query Parameter - Trạng thái: ACTIVE, INACTIVE.</param>
     /// <param name="fromDate">DateOnly (tùy chọn) - NGUỒN: Query Parameter - Ngày đăng ký từ (yyyy-MM-dd).</param>
     /// <param name="toDate">DateOnly (tùy chọn) - NGUỒN: Query Parameter - Ngày đăng ký đến (yyyy-MM-dd).</param>
     /// <returns>
     /// ApiResponse&lt;List&lt;CustomerListItemDto&gt;&gt;. Data gồm danh sách user role = CUSTOMER thỏa điều kiện,
     /// sắp xếp theo ngày tạo giảm dần. Không bao gồm tài khoản Admin.
     /// - 200 OK: trả về danh sách; nếu rỗng kèm message "Không có khách hàng phù hợp".
-    /// - 400 Bad Request: fromDate &gt; toDate ("Khoảng ngày không hợp lệ").
+    /// - 400 Bad Request: fromDate &gt; toDate hoặc status không hợp lệ.
     /// </returns>
     [HttpGet]
     public async Task<IActionResult> GetCustomers(
         [FromQuery] string? search,
+        [FromQuery] string? status,
         [FromQuery] DateOnly? fromDate,
         [FromQuery] DateOnly? toDate)
     {
+        // Validate status
+        var validStatuses = new[] { "ACTIVE", "INACTIVE" };
+        if (!string.IsNullOrWhiteSpace(status) && !validStatuses.Contains(status.ToUpper()))
+        {
+            return BadRequest(ApiResponse<List<CustomerListItemDto>>.Fail(400, "Trạng thái không hợp lệ. Chỉ chấp nhận: ACTIVE, INACTIVE"));
+        }
+
         // Validate khoảng ngày
         if (fromDate.HasValue && toDate.HasValue && fromDate.Value > toDate.Value)
         {
@@ -49,6 +63,7 @@ public class AdminCustomerController : ControllerBase
         var filter = new CustomerFilterDto
         {
             Search = search,
+            Status = status,
             FromDate = fromDate,
             ToDate = toDate
         };
@@ -85,5 +100,31 @@ public class AdminCustomerController : ControllerBase
         }
 
         return Ok(ApiResponse<CustomerDetailDto>.Ok(customer, "Lấy chi tiết khách hàng thành công"));
+    }
+
+    /// <summary>
+    /// API Xem lịch sử đặt xe của một khách hàng.
+    /// Endpoint: GET /api/admin/customers/{id}/bookings
+    /// </summary>
+    /// <param name="id">Int - NGUỒN: Route Parameter - Mã khách hàng.</param>
+    /// <returns>
+    /// ApiResponse&lt;List&lt;BookingHistoryItemDto&gt;&gt;.
+    /// - 200 OK: danh sách booking (có thể rỗng nếu chưa có booking).
+    /// - 404 Not Found: id không tồn tại hoặc không phải role CUSTOMER.
+    /// </returns>
+    [HttpGet("{id:int}/bookings")]
+    public async Task<IActionResult> GetCustomerBookings(int id)
+    {
+        var customer = await _service.GetCustomerDetailAsync(id);
+
+        if (customer == null)
+            return NotFound(ApiResponse<List<BookingHistoryItemDto>>.Fail(404, "Không tìm thấy khách hàng"));
+
+        var bookings = await _bookingService.GetBookingHistoryAsync(id);
+
+        if (bookings.Count == 0)
+            return Ok(ApiResponse<List<BookingHistoryItemDto>>.Ok(bookings, "Khách hàng chưa có lịch đặt xe"));
+
+        return Ok(ApiResponse<List<BookingHistoryItemDto>>.Ok(bookings, "Lấy lịch sử đặt xe thành công"));
     }
 }
